@@ -7,7 +7,9 @@ import mongoose from 'mongoose'
 import cookieParser from 'cookie-parser'
 import AuthRouter from './routes/Auth.routes.js';
 import ProjectRouter from './routes/Project.routes.js';
+import NotificationRouter from './routes/Notification.routes.js';
 import passport from './config/Passport.config.js';
+import { startScheduler } from './config/Scheduler.config.js';
 
 const app=express();
 const PORT=process.env.PORT;
@@ -55,6 +57,7 @@ app.use(passport.initialize());
 
 app.use('/api/auth', AuthRouter);
 app.use('/api/projects', ProjectRouter);
+app.use('/api/notifications', NotificationRouter);
 
 
 
@@ -64,5 +67,6 @@ app.use('/api/projects', ProjectRouter);
  */
 app.listen(PORT, async () => {
     await connectDb();
+    startScheduler();
     console.log(`🚀 Gateway Server deployed active on port ${PORT}`);
 });

@@ -1,6 +1,34 @@
 import Project from "../models/Project.models.js";
+import ProjectVersion from "../models/ProjectVersion.models.js";
 import { LinkTokenGenerator } from "../utils/SecureGenerate.utils.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../config/Cloudinary.config.js";
+
+/**
+ * Captures the project's current editable config as an immutable version,
+ * powering the change-history timeline and rollback. Best-effort (never blocks
+ * the main write).
+ */
+const snapshotVersion = async (project, label, restoredFrom = null) => {
+    try {
+        await ProjectVersion.create({
+            project: project._id,
+            owner: project.owner,
+            snapshot: {
+                name: project.name,
+                liveUrl: project.liveUrl,
+                repositoryUrl: project.repositoryUrl,
+                keywords: project.keywords,
+                status: project.status,
+            },
+            label,
+            restoredFrom,
+        });
+    } catch (err) {
+        console.warn(`[ProjectVersion] snapshot failed: ${err.message}`);
+    }
+};
+
+export { snapshotVersion };
 
 /**
  * Normalises the keywords field, which can arrive as a JSON string
@@ -57,6 +85,7 @@ export const CreateProjectController = async (req, res) => {
         });
 
         await project.save();
+        await snapshotVersion(project, 'Created');
 
         return res.status(201).json({
             status: 'success',
@@ -120,6 +149,9 @@ export const UpdateProjectController = async (req, res) => {
         if (!project) {
             return res.status(404).json({ message: "Project not found.", success: false });
         }
+
+        const changed = Object.keys(updates).join(', ');
+        await snapshotVersion(project, changed ? `Updated ${changed}` : 'Updated');
 
         return res.status(200).json({
             status: 'success',

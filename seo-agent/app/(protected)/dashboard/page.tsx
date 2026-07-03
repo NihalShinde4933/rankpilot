@@ -154,6 +154,7 @@ const ProjectsDashboard = () => {
           {filteredProjects.map((project) => (
             <ProjectCard
               key={project._id}
+              projectId={project._id}
               img={project.image || 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=500&auto=format&fit=crop&q=60'}
               projectName={project.name}
               liveUrl={project.liveUrl}

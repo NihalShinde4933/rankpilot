@@ -1,8 +1,10 @@
 'use client';
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { MoreVertical, ArrowUpRight, Search, Percent, Users, Award, Trash2 } from 'lucide-react';
 
 interface ProjectCardProps {
+    projectId?: string;
     img: string;
     projectName: string;
     liveUrl: string;
@@ -16,6 +18,7 @@ interface ProjectCardProps {
 }
 
 const ProjectCard = ({
+    projectId,
     img,
     projectName,
     liveUrl,
@@ -154,9 +157,18 @@ const ProjectCard = ({
                 </div>
 
                 {/* Neon Yellow-Green CTA Button */}
-                <button className="w-full py-2 bg-[#FFA500] hover:bg-[#a3db36] text-black font-black text-xs tracking-wider uppercase transition-all duration-200 shadow-[0_0_15px_rgba(154,205,50,0.2)] hover:shadow-[0_0_25px_rgba(154,205,50,0.45)]">
-                    View Full Report
-                </button>
+                {projectId ? (
+                    <Link
+                        href={`/dashboard/${projectId}`}
+                        className="w-full py-2 bg-[#FFA500] hover:bg-[#a3db36] text-black font-black text-xs tracking-wider uppercase transition-all duration-200 shadow-[0_0_15px_rgba(154,205,50,0.2)] hover:shadow-[0_0_25px_rgba(154,205,50,0.45)] text-center block"
+                    >
+                        View Full Report
+                    </Link>
+                ) : (
+                    <button className="w-full py-2 bg-[#FFA500] hover:bg-[#a3db36] text-black font-black text-xs tracking-wider uppercase transition-all duration-200 shadow-[0_0_15px_rgba(154,205,50,0.2)] hover:shadow-[0_0_25px_rgba(154,205,50,0.45)]">
+                        View Full Report
+                    </button>
+                )}
             </div>
         </div>
     );
