@@ -17,7 +17,7 @@ const UserSchema = new mongoose.Schema({
     },
     passwordHash: {
         type: String,
-        required: function() {
+        required: function () {
             return this.authProvider === 'local' && !this.isOtpUser;
         }
     },
@@ -70,18 +70,18 @@ const UserSchema = new mongoose.Schema({
      * @VerificationLinkEngine
      * Verification Link Token Data Blocks
      */
-    verificationToken:{
-        type:String,
-        trim:true
+    verificationToken: {
+        type: String,
+        trim: true
     },
-    verificationTokenExpiresAt:{
-        type:Date
+    verificationTokenExpiresAt: {
+        type: Date
     },
 
-      /**
-     * @PasswordResetEngine
-     * One-Time Passcode (OTP) Data Blocks for Forgot/Reset Password flow
-     */
+    /**
+   * @PasswordResetEngine
+   * One-Time Passcode (OTP) Data Blocks for Forgot/Reset Password flow
+   */
     resetPasswordOtp: {
         type: String
     },
@@ -89,7 +89,7 @@ const UserSchema = new mongoose.Schema({
         type: Date
     },
 
-}, { 
+}, {
     timestamps: true
 });
 

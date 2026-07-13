@@ -31,7 +31,7 @@ const ResetPassword = () => {
 
   const handleResetPassword = async () => {
     setLoading(true);
-    try {
+    try { 
       await api.post('/auth/reset-password', { email, otp, newPassword });
       toast.success('Password updated successfully! Please sign in.');
       router.push('/login');

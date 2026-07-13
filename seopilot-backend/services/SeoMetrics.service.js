@@ -70,10 +70,17 @@ export const buildSimulatedMetrics = (project) => {
         ? project.keywords
         : ['seo tools', 'rank tracker', 'site audit', 'keyword research', 'backlinks'];
 
+    const INTENTS = ['transactional', 'informational', 'navigational', 'commercial'];
     const keywords = seedKeywords.slice(0, 10).map((term, i) => {
         const kr = makeRng(hashSeed(domain + '|' + term));
         const basePos = clamp(round(3 + kr() * 40 - authority * 0.15), 1, 100);
         const position = clamp(round(basePos + d * 4), 1, 100);
+        // Cheap heuristic intent, nudged by keyword wording.
+        const t = String(term).toLowerCase();
+        let intent = INTENTS[Math.floor(kr() * INTENTS.length)];
+        if (/buy|price|pricing|cheap|deal|order|discount/.test(t)) intent = 'transactional';
+        else if (/best|top|review|vs|compare|alternative/.test(t)) intent = 'commercial';
+        else if (/how|what|why|guide|tutorial|learn/.test(t)) intent = 'informational';
         return {
             term,
             position,
@@ -81,6 +88,8 @@ export const buildSimulatedMetrics = (project) => {
             volume: round(200 + kr() * 12000),
             difficulty: round(20 + kr() * 70),
             url: `${project.liveUrl?.replace(/\/$/, '') || ''}/${term.replace(/\s+/g, '-').toLowerCase()}`,
+            intent,
+            aiTerm: kr() < 0.4,
         };
     });
 
@@ -149,9 +158,14 @@ export const buildSimulatedMetrics = (project) => {
     const aiSharePct = round((mentionedCount / engines.length) * 100);
     const aiScore = clamp(round(aiSharePct * 0.8 + authority * 0.2), 0, 100);
 
+    const backlinks = buildBacklinks(domain, seed, authority, competitors);
+    const localSocial = buildLocalSocial(project, seed, authority);
+
     return {
         authority,
         keywords,
+        backlinks,
+        localSocial,
         traffic: {
             visits: baseVisits,
             impressions,
@@ -179,5 +193,87 @@ export const buildSimulatedMetrics = (project) => {
                 summary: `${project.name} referenced by ${e.name} (rank #${e.rank}).`,
             })),
         },
+    };
+};
+
+/**
+ * @buildBacklinks
+ * Seeded off-page authority profile + a competitor link-leakage matrix (broken
+ * competitor links that represent outreach opportunities). Simulated.
+ */
+const buildBacklinks = (domain, seed, authority, competitors) => {
+    const r = makeRng(seed ^ 0xba0);
+    const referringDomains = round(30 + r() * (authority * 12));
+    const total = round(referringDomains * (2 + r() * 8));
+    const dofollowPct = round(55 + r() * 35);
+
+    const anchors = ['brand name', 'click here', 'read more', 'seo tool', 'best platform', 'learn more', 'homepage'];
+    const linkPool = ['techcrunch.com', 'forbes.com', 'medium.com', 'reddit.com', 'producthunt.com', 'github.com', 'stanford.edu', 'gov.uk', 'nytimes.com', 'dev.to'];
+    const topLinks = linkPool.slice(0, 7).map((sourceDomain, i) => {
+        const lr = makeRng(hashSeed(domain + '<' + sourceDomain));
+        return {
+            sourceDomain,
+            authority: round(45 + lr() * 50),
+            type: lr() < dofollowPct / 100 ? 'dofollow' : 'nofollow',
+            anchor: anchors[Math.floor(lr() * anchors.length)],
+        };
+    });
+
+    const competitorLeakage = (competitors || []).slice(0, 4).map((c, i) => {
+        const cr = makeRng(hashSeed(domain + 'leak' + c.domain));
+        const linkingDomain = linkPool[(i + 2) % linkPool.length];
+        return {
+            competitor: c.domain,
+            brokenUrl: `https://${c.domain}/${['blog', 'resources', 'guide', 'tools'][i % 4]}/${Math.floor(cr() * 900 + 100)}`,
+            linkingDomain,
+            contactUrl: `https://${linkingDomain}/contact`,
+            authority: round(50 + cr() * 45),
+        };
+    });
+
+    return {
+        total,
+        referringDomains,
+        domainStrength: round(authority),
+        pageStrength: round(clamp(authority - 5 + r() * 15, 0, 100)),
+        dofollowPct,
+        nofollowPct: 100 - dofollowPct,
+        eduGovCount: round(r() * 8),
+        topLinks,
+        competitorLeakage,
+    };
+};
+
+/**
+ * @buildLocalSocial
+ * Seeded Google Business Profile completeness, review metrics, local schema
+ * presence, and social profiles. Outreach scripts are placeholders here and
+ * may be overridden by LLM-authored ones. Simulated.
+ */
+const buildLocalSocial = (project, seed, authority) => {
+    const r = makeRng(seed ^ 0x50c1a1);
+    const networks = ['Twitter/X', 'LinkedIn', 'Instagram', 'Facebook'];
+    const profiles = networks.map((network) => {
+        const nr = makeRng(hashSeed((project.name || '') + network));
+        const connected = nr() < 0.7;
+        return {
+            network,
+            followers: connected ? round(200 + nr() * 40000) : 0,
+            connected,
+        };
+    });
+
+    const outreachScripts = [
+        { network: 'LinkedIn', script: `Sharing how ${project.name} helps teams ship faster — would love your take. [link]` },
+        { network: 'Twitter/X', script: `Just published a deep-dive from ${project.name}. If you care about growth, this is worth 2 min. 🚀 [link]` },
+    ];
+
+    return {
+        gbpCompleteness: round(40 + r() * 55),
+        reviewCount: round(r() * 350),
+        avgRating: +(3.5 + r() * 1.5).toFixed(1),
+        hasLocalSchema: r() < 0.5,
+        profiles,
+        outreachScripts,
     };
 };

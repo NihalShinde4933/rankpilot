@@ -1,9 +1,20 @@
 import Project from "../models/Project.models.js";
-import Audit from "../models/Audit.models.js";
+import Audit from "../models/Audit.model.js";
 import Notification from "../models/Notification.models.js";
 import { getPageSpeed } from "./PageSpeed.service.js";
 import { buildSimulatedMetrics } from "./SeoMetrics.service.js";
 import { assessAiVisibility } from "./AiVisibility.service.js";
+import { getOnPage } from "./OnPage.service.js";
+import { collectOverallInsights } from "./OverallInsights.service.js";
+import { generateRecommendationsFromIssues } from "./RecommendationGenerator.service.js";
+import { collectAllCompetitorSnapshots } from "./CompetitorCollector.service.js";
+import { diffBacklinks } from "./BacklinkDiff.service.js";
+import { domainOf } from "./OverallInsights.service.js"; // if you exported it, or inline the same helper here
+import { collectLocalSocialData } from "./LocalSocialCollector.service.js";
+import { collectKeywordSnapshots } from "./KeywordCollector.service.js";
+import { getFullBacklinksProfile } from "./Backlinks.service.js";
+
+
 
 const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Math.round(n)));
 const wl = (n) => (n < 25 ? 100 : n < 50 ? 75 : n < 100 ? 50 : n < 200 ? 25 : 10); // rank → score
@@ -47,16 +58,40 @@ export const runAudit = async (project, trigger = 'manual') => {
     };
     const technicalSource = psi ? 'pagespeed' : 'simulated';
 
+    // Real on-page signals parsed from the live HTML (falls back to simulated).
+    const keywordTerms = (project.keywords || []).map((k) => (typeof k === 'string' ? k : k.term));
+    const crawled = await getOnPage(project.liveUrl, keywordTerms);
+    const onPage = crawled ?? {
+        title: project.name || '',
+        titleLength: (project.name || '').length,
+        metaDescription: '',
+        metaLength: 0,
+        canonical: '',
+        headings: { h1: 1, h2: 3, h3: 4, h4: 0, h5: 0, h6: 0 },
+        imageCount: 8,
+        imagesMissingAlt: 2,
+        wordCount: sim.content.wordCountAvg,
+        hasSitemap: false,
+        hasRobots: false,
+        keywordCounts: keywordTerms.slice(0, 10).map((term) => ({ term, count: 0 })),
+    };
+    const onPageSource = crawled ? 'crawled' : 'simulated';
+
     // AI visibility (Claude when configured, else simulated).
     const ai = await assessAiVisibility(project, sim.aiVisibility);
 
     /* ------------------------------- scoring ------------------------------- */
+    const avgPosition = keywordsForAudit.length
+        ? +(keywordsForAudit.reduce((s, k) => s + k.position, 0) / keywordsForAudit.length).toFixed(1)
+        : sim.traffic.avgPosition;
+    // then use `avgPosition` instead of `sim.traffic.avgPosition` when building the traffic block passed to Audit.create()
+
     const scores = {
         technical: clamp(lighthouse.seo * 0.5 + cwvScore(coreWebVitals) * 0.5),
         performance: clamp(lighthouse.performance),
         content: clamp(sim.content.score),
         onPage: clamp(lighthouse.seo * 0.6 + lighthouse.accessibility * 0.4),
-        traffic: clamp(wl(sim.traffic.avgPosition) * 0.6 + Math.min(sim.traffic.ctr * 8, 100) * 0.4),
+        traffic: clamp(wl(avgPosition) * 0.6 + Math.min(sim.traffic.ctr * 8, 100) * 0.4),
         aiVisibility: clamp(ai.aiVisibility.score),
     };
     const overallScore = clamp(
@@ -82,17 +117,66 @@ export const runAudit = async (project, trigger = 'manual') => {
     if (scores.aiVisibility < 50) {
         issues.push({ id: 'ai_low', category: 'aiVisibility', severity: 'notice', title: 'Low visibility in AI answer engines', description: `Estimated AI share of voice is ${ai.aiVisibility.sharePct}%.`, howToFix: 'Publish authoritative, well-structured, citable content and earn mentions on high-authority sites.', impact: 40 });
     }
+    // On-page issues derived from the real crawl.
+    if (!onPage.title) {
+        issues.push({ id: 'op_title', category: 'onPage', severity: 'critical', title: 'Missing <title> tag', description: 'The page has no title tag — this is a primary ranking and SERP-display signal.', howToFix: 'Add a unique, keyword-rich <title> of 50–60 characters to every page.', impact: 85 });
+    } else if (onPage.titleLength > 60 || onPage.titleLength < 20) {
+        issues.push({ id: 'op_title_len', category: 'onPage', severity: 'warning', title: 'Title length is not optimal', description: `Title is ${onPage.titleLength} characters (ideal 50–60).`, howToFix: 'Rewrite the title to sit between 50 and 60 characters so it isn\'t truncated in search results.', impact: 40 });
+    }
+    if (!onPage.metaDescription) {
+        issues.push({ id: 'op_meta', category: 'onPage', severity: 'warning', title: 'Missing meta description', description: 'No meta description found — Google will auto-generate a snippet you don\'t control.', howToFix: 'Add a compelling 140–160 character meta description that includes the primary keyword.', impact: 55 });
+    }
+    if (onPage.headings?.h1 === 0) {
+        issues.push({ id: 'op_h1', category: 'onPage', severity: 'critical', title: 'No H1 heading', description: 'The page is missing an H1, weakening topical clarity for search engines.', howToFix: 'Add exactly one descriptive H1 that states the page\'s main topic.', impact: 65 });
+    } else if (onPage.headings?.h1 > 1) {
+        issues.push({ id: 'op_h1_multi', category: 'onPage', severity: 'notice', title: `Multiple H1 headings (${onPage.headings.h1})`, description: 'More than one H1 can dilute the page\'s primary topic signal.', howToFix: 'Use a single H1 and demote the rest to H2/H3.', impact: 25 });
+    }
+    if (onPage.imagesMissingAlt > 0) {
+        issues.push({ id: 'op_alt', category: 'onPage', severity: 'notice', title: `${onPage.imagesMissingAlt} image(s) missing alt text`, description: 'Alt text improves accessibility and image-search visibility.', howToFix: 'Add descriptive alt attributes to every meaningful image.', impact: 30 });
+    }
+    if (!onPage.hasSitemap) {
+        issues.push({ id: 'op_sitemap', category: 'technical', severity: 'warning', title: 'No XML sitemap detected', description: 'A sitemap at /sitemap.xml helps search engines discover all your pages.', howToFix: 'Generate and publish an XML sitemap and submit it in Search Console.', impact: 45 });
+    }
     issues.sort((a, b) => (b.impact || 0) - (a.impact || 0));
 
     /* ------------------------------ persist -------------------------------- */
+
+    // Prefer LLM-authored outreach scripts when Claude produced them.
+    // const localSocial = {
+    //     ...sim.localSocial,
+    //     ...(ai.outreachScripts?.length ? { outreachScripts: ai.outreachScripts } : {}),
+    // };
+    // ...inside runAudit, replace the current localSocial construction:
+    const localSocialResult = await collectLocalSocialData(project, sim.localSocial, project.defaultCountry || "US", project.defaultLanguage || "en");
+    const localSocial = {
+        ...localSocialResult.data,
+        ...(ai.outreachScripts?.length ? { outreachScripts: ai.outreachScripts } : {}),
+    };
+
+    const ownDomain = domainOf(project.liveUrl);
+    const currentOwnDomains = await diffBacklinks(project, "own", null, ownDomain, project.lastBacklinkSourceDomains || []);
+    await Project.findByIdAndUpdate(project._id, { $set: { lastBacklinkSourceDomains: currentOwnDomains } });
+
+    const rankedKeywords = await collectKeywordSnapshots(project, project.defaultCountry || "US", project.defaultLanguage || "en");
+    const keywordsForAudit = rankedKeywords.length > 0 ? rankedKeywords : sim.keywords;
+    const keywordsSource = rankedKeywords.length > 0 ? "dataforseo" : "simulated";
+
+    const realBacklinks = await getFullBacklinksProfile(domain);
+    const backlinksForAudit = realBacklinks ?? sim.backlinks;
+    const backlinksSource = realBacklinks ? "dataforseo" : "simulated";
+
+
     const sources = {
         technical: technicalSource,
         performance: technicalSource,
         coreWebVitals: technicalSource,
+        onPage: onPageSource,
         content: 'simulated',
         traffic: 'simulated',
         competitors: 'simulated',
-        keywords: 'simulated',
+        keywords: keywordsSource,
+        backlinks: backlinksSource,
+        localSocial: localSocialResult.source,
         aiVisibility: ai.source,
     };
 
@@ -106,13 +190,20 @@ export const runAudit = async (project, trigger = 'manual') => {
         lighthouse,
         traffic: sim.traffic,
         content: sim.content,
-        keywords: sim.keywords,
+        keywords: keywordsForAudit,
         competitors: sim.competitors,
         aiVisibility: ai.aiVisibility,
+        onPage,
+        backlinks: backlinksForAudit,
+        localSocial,
         issues,
         recommendations: ai.recommendations,
         sources,
     });
+
+    await collectOverallInsights(project, project.defaultCountry || "US", project.defaultLanguage || "en");
+    await collectAllCompetitorSnapshots(project, project.defaultCountry || "US", project.defaultLanguage || "en");
+    await generateRecommendationsFromIssues(project, audit, project.defaultCountry?.toLowerCase() || "us", project.defaultLanguage?.toLowerCase() || "en");
 
     // Keep the dashboard cards live with the latest headline numbers.
     await Project.findByIdAndUpdate(project._id, {

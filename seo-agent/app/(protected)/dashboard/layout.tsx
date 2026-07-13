@@ -1,8 +1,10 @@
 'use client';
 import type { Metadata } from "next";
+import React, { useEffect } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../../globals.css";
 import SideNavbar from "../../components/dashboard/sidenav";
+import { usePathname } from "next/navigation";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -20,9 +22,19 @@ export default function RootLayout({
 }: Readonly<{
     children: React.ReactNode;
 }>) {
+    const pathname = usePathname();
+    const [isProjectOpen, setIsProjectOpen] = React.useState(false);
+    useEffect(() => {
+        if (pathname && pathname.includes("/dashboard/")) {
+            setIsProjectOpen(true);
+        } else {
+            setIsProjectOpen(false);
+        }
+    }, [pathname]);
+
     return (
             <div className="h-screen w-screen flex flex-row overflow-hidden">
-                <SideNavbar />
+                {!isProjectOpen && <SideNavbar />}
                 {children}
             </div>
     );

@@ -1,5 +1,5 @@
 import Project from "../models/Project.models.js";
-import Audit from "../models/Audit.models.js";
+import Audit from "../models/Audit.model.js";
 import ProjectVersion from "../models/ProjectVersion.models.js";
 import Notification from "../models/Notification.models.js";
 import { runAudit } from "../services/Audit.service.js";

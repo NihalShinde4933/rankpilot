@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "rankpilot-501019",
+  "private_key_id": "c73f929138a712bbb5fd448c0381d47584362983",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDCZGmHnEmSAeXZ\n8euexgGJzFBGRJ8kqcMN1pxwrjlyl8hE+YOjxxFYfkGAoIbI9+lqcctPRaYp/bka\nVDrZ7e+BqqlJrUYjw/zemjrh84ZZSz4I9O/WeWzaSApm+uf9YsJEtj/uDn/DYPTE\n+Rbo1Si3fxNIRUWNGcam6MI3dUvkppZjirveKuW/WjbhqqK8kJb2yXrLXIwD0Zz2\nM9Jbo4s+9tZSB/QyUX8HBtncPP8g2wCPAWMC2+LSIzoxLRY6/xcRZuGrpKAtwwRG\n6bKK+6KHr2qK8kxCVWNGxlh8WdtvWB7FHjlmTkfHt9jBUjZs6YdLtANsrZ2/qmlJ\nf0LtEtnBAgMBAAECggEAAXzON+zwvS7JiPzqbikauui21orQ4vFvniv9v3j91Iwn\nyqtUIA02a0RwEOFplqEbBqb/RMiGKH0aDQMG/kLtWcMqD3fFeSGXTkbE25TG+ujx\n/RSOv0fnltYFSltyKgS28tqoK5St0ptr1BQJ4lc7PAg7aAqrqRRA6mcOkWkS3xmJ\nzdA4tuv0oaTZ7O13yfOwJbT0G4yikwxcQM8NWTbpPNXtuu/avAES0g/7M7XbVLwB\nnYX7jJw59VPt6TMcCuUtXElzG2EtvfxNFjJxHcv/Z8xmKOSfEH7DD4RKmgj7YScq\nW+VMgLnKmeufE+3QJxC35tkfRXeiDov1aAyeBzRJDwKBgQD7YB6LXyBm5U8ZPGgq\nQ8eh707uJYXcpMNdGXQ1nC2VDoTAIHUNzbksHD226XaDRl+ZvYvYPMDxOqOsfnyC\nr7DXYULu6dfFn/kyXNYN195kNTHjEYnddIRFQon2iChbjNUa5I9qfbsVM8Psy4W/\nFyKzX3o68OBG5tAYsYTjODG2swKBgQDF9+yO3B1bEXAnM7wbWisr9U47vK+SLlbW\nXTsQvk6uFlOuIG4PDCB0BzfF8frJJJVBy0iVcj9oP3/xLG0SI1Ao/ZLGLZ5WxOWa\nh4qtgtEUkWC1hcVcHMXbxMIQn2mx14OE/phNv1UCOwSDSdOSMl1u0OdIDhmkWLeg\nelvVde6HuwKBgDgajNaoZY/xkATe4ZTFSfIPejtWrpi/QUcvHiu07st80Q4ccGOj\nTbfVmcSQOL4137Jthp+9d4afgtZF6L42Pi7j609ta5YVDUY7SB8Q1fbhlH/Mc0u0\n7KyUnDwkyXUdapa0+nlXFIE363uXNQOgQ0NrhNlQ142biEhqnnEkIpxXAoGAQN0f\nvBsw3yLSjXWs/4VGuetxC6+iExJtz2TSsoS4QN/94QKtLO77PykSRCAp3HfJE7qo\neJbrYZvUrs+wmQ3K+PNEgPx3cdSnqj8Y2AsRuFx9xFwlMy4WQhCwyUOCHQwRAqVs\nf6TeFJIDw4SP9snbxTBbZ0d/bVLIL6OHrWQrmHsCgYEA8xEzhFHwaSycH3Lvg9w2\nBOYSQyha9Kz/nWN9c8uHXl/TTcD3YMKuuXT0mpWCNYC23fgypWoaHfeQM1KP3WwZ\nKdD6ISrXN807PKapOu0y0IPmC52jj7C+UJguEs4iWsFLCZbCeTjE9NXDUWB2O5Tw\n9v0+oSOI1hKaLfXsovAa/gw=\n-----END PRIVATE KEY-----\n",
+  "client_email": "rankpilot-gsc-reader@rankpilot-501019.iam.gserviceaccount.com",
+  "client_id": "114267068931075334523",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/rankpilot-gsc-reader%40rankpilot-501019.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

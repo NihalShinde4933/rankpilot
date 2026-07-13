@@ -1,0 +1,139 @@
+Here's a full page-by-page blueprint — what to show, how to visualize it, where it lives (Redis vs Mongo vs live call), and what's missing compared to Semrush.
+
+## Overall pipeline shape (so the page design makes sense)
+
+Think of it as three layers:
+1. **Scheduled collector jobs** (daily/weekly, per project) → call DataForSEO in batches → normalize → write to MongoDB snapshot collections (your source of truth, powers all historical charts).
+2. **Redis** → holds the *current* computed/aggregated state for each project (today's score, today's keyword count, cached expensive comparisons) so pages load instantly without recomputing from Mongo on every visit. Redis entries expire/refresh on the same cadence as the collector job that produced them.
+3. **Live on-demand calls** → only for user-triggered actions: "Run audit now," "Add competitor," "Check this one keyword," "Re-test AI visibility after my change." These bypass cache and hit DataForSEO/Claude directly, then write back into Mongo + Redis so the next page load is fast again.
+
+Rule of thumb: **anything shown as a trend line over time = Mongo. Anything shown as "current state, load fast" = Redis. Anything triggered by a button = live call.**
+
+---
+
+## 1. Control Hub (executive summary)
+
+This should answer "how healthy is this site and what should I do this week" in one screen.
+
+- **Top strip — 6 score gauges/rings**: Overall, Technical, Content, On-Page, Traffic, AI Visibility (radial gauge charts, color-coded red/yellow/green). Source: **Redis** (latest audit cache), refreshed each audit run.
+- **Score trend**: one line chart, overall score over last 30/90 days, competitor lines overlaid if user added competitors. Source: **Mongo** (audit history).
+- **"This week's priorities"**: your Recommendation/action queue, top 5 by impact score, each with a one-line reason and Approve/Dismiss/View buttons. Source: **Mongo** (Recommendation collection), read via Redis cache of "top N open items."
+- **Opportunity feed**: backlink-loss alerts, competitor-published-new-content alerts, keyword-dropped alerts — reverse chronological cards. Source: **Mongo** (BacklinkEvent/Notification), latest N cached in **Redis**.
+- **Critical issues counter**: count of critical-severity issues across all pages, clickable → jumps to Audit page filtered. Source: **Redis** (computed at audit time).
+- **Traffic/impressions/CTR mini chart**: small area chart, last 30 days. Source: **Mongo**.
+
+This is genuinely the page Semrush doesn't have a great equivalent of (their "Domain Overview" is close but not action-oriented) — leaning into "what should I do" rather than "here are numbers" is your differentiator.
+
+---
+
+## 2. Audit (Technical + On-Page)
+
+Subtabs: **Overview | Core Web Vitals | On-Page Issues | Page-by-Page | Code Mapping**
+
+- **Overview**: Lighthouse score cards (Performance/SEO/Accessibility/Best Practices) as horizontal bar/gauge, issues list sorted by severity with expand-for-fix-instructions. Source: **Redis** (latest), **Mongo** for history.
+- **Core Web Vitals**: LCP/CLS/INP/FCP/TTFB as individual trend charts (line chart, threshold bands shaded green/yellow/red behind the line — this reads much better than a plain number). Source: **Mongo**.
+- **On-Page Issues**: table — issue, category, severity, affected pages count, impact score. This is where Semrush's "Site Audit" issue list lives; yours already half-does this via your `issues` array.
+- **Page-by-Page**: table/heatmap (rows = URLs, columns = title/meta/H1/alt-text/word-count/schema present, cell color = pass/warn/fail). This is new vs. what you have — turns project-level auditing into per-URL auditing, which is what you described wanting.
+- **Code Mapping** (new subtab, ties to your GitHub idea): shows each live URL mapped to its repo file path, last-audited status, and a "Suggest Fix" button that triggers Claude to read the file + the audit issue and propose a diff. Source: **live call** on button press, result stored in Mongo (`Recommendation` with a diff payload) for the user to review/approve on the Content Optimization or Control Hub page.
+
+---
+
+## 3. Keywords
+
+Subtabs: **Rankings | Opportunities | Cannibalization | Content Gap | Keyword Research**
+
+- **Rankings**: table with position, volume, difficulty, intent tag, trend sparkline, previous vs current position arrow. Sortable/filterable (striking distance 11-20 as a quick filter — Semrush has this as "Keyword Gap"/"Positions" tab, worth matching). Source: **Mongo** (KeywordSnapshot), current view cached in **Redis**.
+- **Opportunities** (new): keywords in positions 11-20 (striking distance) sorted by volume×(1/difficulty) — these are your highest-ROI quick wins, surfaced separately from the full table so users don't have to filter manually.
+- **Cannibalization** (new, as discussed): list of keywords where 2+ of the client's own pages compete, with a suggested canonical target.
+- **Content Gap** (new, Semrush equivalent = "Keyword Gap"): keywords competitors rank for that client doesn't — venn-style or diverging bar chart, plus a "Generate content brief" button per keyword that kicks into Content Optimization.
+- **Keyword Research**: a search box for one-off keyword lookups (volume, related terms, questions people ask) — this is a **live call**, not cached, since it's exploratory/on-demand.
+
+---
+
+## 4. Backlinks
+
+Subtabs: **Overview | Link Profile | New/Lost | Competitor Gap | Toxicity**
+
+- **Overview**: Authority Score, total backlinks, referring domains — big number cards with sparkline trend underneath. Source: **Redis** (current), **Mongo** (trend).
+- **Link Profile**: table of backlinks (source, anchor, authority, dofollow/nofollow, first seen), plus anchor-text distribution as a donut chart. Source: **Mongo**, paginated live from Mongo (don't cache the whole table in Redis, just counts/aggregates).
+- **New/Lost**: two-column feed or a combined timeline chart (green bars = gained, red bars = lost, per week). Source: **Mongo** (BacklinkEvent).
+- **Competitor Gap**: this is where your backlink-loss opportunity feature surfaces in detail — a table of "competitor lost this link, here's the source, here's why it's an opportunity for you, here's a drafted outreach email." Source: **Mongo**, triggered by the scheduled competitor-diff job.
+- **Toxicity** (new, Semrush's "Backlink Audit"): spam score per referring domain, flagged toxic links, disavow-list export. Source: **Mongo**, computed from `bulk_spam_score`.
+
+---
+
+## 5. AI Visibility
+
+Subtabs: **Overview | Engine Breakdown | Mention Tracker | Prompt Library | Recommendations**
+
+- **Overview**: AI visibility score gauge, share-of-voice across the 5 engines as a radar chart (nice fit for "how do you compare across ChatGPT/Claude/Perplexity/Gemini/Copilot" — radar charts are great for this exact multi-axis comparison). Source: **Redis** (current), **Mongo** (trend).
+- **Engine Breakdown**: per-engine card (mentioned yes/no, sentiment, rank) — small icon-badges per engine.
+- **Mention Tracker** (new): actual prompts tested and what each engine said, with a summary snippet — this is your `llm_mentions`/`llm_responses` data made tangible instead of just a score.
+- **Prompt Library** (new): lets the user see/add the specific prompts being tested against their brand ("best coffee subscription for offices" etc.) — gives users a sense of control and transparency, which matters a lot for a metric that otherwise feels like a black box.
+- **Recommendations**: AI-visibility-specific action items (schema, FAQ content, citations needed) — separate list from the general technical recommendations, since the audience (content/PR-minded) differs from technical audience.
+
+This entire page is close to unique in the market right now — worth making it visually distinct/flagship rather than treating it like just another tab.
+
+---
+
+## 6. Local & Social
+
+Subtabs: **Local Pack | Business Profile | Reviews | Social Profiles**
+
+- **Local Pack**: map pack ranking per target city (small map visual + rank number), trend line per city.
+- **Business Profile**: GBP completeness score, missing fields checklist, recent GBP posts.
+- **Reviews**: rating trend line, review volume over time, sentiment breakdown (donut: positive/neutral/negative), NAP consistency checker (list of directories with mismatches flagged).
+- **Social Profiles**: follower count per network (bar chart), connected/not-connected status, outreach script suggestions.
+
+Only build this out fully if your target clients are local-business-heavy; otherwise keep it lightweight.
+
+---
+
+## New pages to add
+
+**Competitor Analysis** (dedicated page, not just scattered across others)
+Subtabs: **Overview | Head-to-Head | Content They Publish | Backlink Comparison**
+- Overview: side-by-side score cards for client vs each competitor (bar chart comparison).
+- Head-to-Head: pick any 2 domains, see keyword overlap, traffic estimate comparison, authority comparison — this is Semrush's "Domain vs Domain" tool, and users expect it as its own page, not buried in Keywords/Backlinks tabs separately.
+- Content They Publish: new-content alert feed per competitor (as discussed).
+- Backlink Comparison: side-by-side authority/RD trend lines.
+Source: mostly **Mongo** (CompetitorSnapshot), triggered/refreshed by manual "Run competitor audit" (**live call**).
+
+**Content Optimization** (dedicated page — ties keywords + content brief + code suggestions together)
+Subtabs: **Content Briefs | Page Optimizer | Structure/CTR Suggestions | Code Changes Queue**
+- Content Briefs: from the keyword gap/opportunity engine — "here's a topic, target keyword, suggested outline," with a "Generate Draft" button (live Claude call).
+- Page Optimizer: pick a live page, see its current on-page score + AI-suggested rewrites for title/meta/headings.
+- Structure/CTR Suggestions: SERP-feature-matched structure recommendations per ranking keyword.
+- Code Changes Queue: this is where GitHub-connected diffs land for review — diff viewer, Approve (creates PR)/Reject buttons. Ties directly to your Settings → GitHub connection.
+
+**Recommendations / Action Queue** (could be its own page OR a strong section on Control Hub — I'd lean toward making it its own page once the volume grows, with a summarized version staying on Control Hub)
+All suggestions across every category, unified, sortable by impact/effort/type, with status tracking (suggested/approved/applied/dismissed). This is the backbone that ties every other page together — worth building early even if simple at first.
+
+**Reports/Export** (worth adding eventually)
+Client-shareable PDF/branded report generator, scheduled email digests — agencies live and die by "the monthly report I send my client," and Semrush/Ahrefs both have this as a real feature.
+
+---
+
+## Settings page — integrations
+
+- **GitHub**: OAuth connect → select repo → select branch → this powers the Code Mapping/Code Changes Queue pipeline.
+- **Google Search Console**: OAuth connect → this is actually huge, since it replaces your *simulated* traffic/impressions/CTR/position data with **real** numbers for the client's own site (DataForSEO can't give you a site's actual GSC data — only GSC itself can). This should be a priority integration, probably above DataForSEO expansion, since "traffic" and "content" scores are currently your weakest (fully simulated) sections.
+- **Google Business Profile**: OAuth connect → powers real Local & Social data instead of simulated.
+- **Slack/Email**: for notification delivery (backlink-loss alerts, weekly digest).
+- **DataForSEO API key** (if you ever let power users bring their own key/quota).
+
+---
+
+## Storage cheat-sheet (what goes where)
+
+| Data | Redis | MongoDB | Live call |
+|---|---|---|---|
+| Latest audit scores (Control Hub gauges) | ✅ current snapshot | ✅ history | on manual "Run Audit" |
+| Keyword positions | current table view cached | ✅ full history | one-off lookups only |
+| Backlink counts/lists | current aggregates | ✅ full history + events | "Add competitor" action |
+| AI visibility | current score/engine state | ✅ history | "Re-test after change" |
+| Recommendations queue | top-N cached | ✅ full list + status | Claude call on generation |
+| GSC/GBP real data | current cached | ✅ history | scheduled pull via OAuth token |
+| Code diffs | — | ✅ stored per recommendation | Claude call on "Suggest Fix" |
+
+Given your team is small and you said you're not deep into the coding side, I'd sequence the build as: **Control Hub + Recommendation queue first** (ties everything together and is your differentiator), **then GSC integration** (fixes your weakest/fake data with minimal new UI), **then Competitor Analysis page**, **then Content Optimization/Code pipeline** last (most complex, needs GitHub integration working well first).

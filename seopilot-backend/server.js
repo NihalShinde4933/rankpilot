@@ -5,9 +5,15 @@ import cors from 'cors'
 
 import mongoose from 'mongoose'
 import cookieParser from 'cookie-parser'
+
 import AuthRouter from './routes/Auth.routes.js';
 import ProjectRouter from './routes/Project.routes.js';
 import NotificationRouter from './routes/Notification.routes.js';
+import GeoRouter from "./routes/Geo.routes.js";
+import RecommendationRouter from './routes/Recommendation.routes.js';
+import GscRouter from "./routes/GSC.routes.js";
+import GitHubIntegrationRouter from "./routes/GithubIntegrations.routes.js";
+
 import passport from './config/Passport.config.js';
 import { startScheduler } from './config/Scheduler.config.js';
 
@@ -54,11 +60,13 @@ app.get('/api/test-health', (req, res)=>{
 });
 
 app.use(passport.initialize());
-
 app.use('/api/auth', AuthRouter);
 app.use('/api/projects', ProjectRouter);
 app.use('/api/notifications', NotificationRouter);
-
+app.use('/api/geo', GeoRouter);
+app.use('/api/recommendations', RecommendationRouter);
+app.use('/api/gsc', GscRouter);
+app.use('/api/github-integration', GitHubIntegrationRouter);
 
 
 /**
@@ -69,4 +77,5 @@ app.listen(PORT, async () => {
     await connectDb();
     startScheduler();
     console.log(`🚀 Gateway Server deployed active on port ${PORT}`);
+    console.log('[DataForSEO] configured:', !!process.env.DATAFORSEO_LOGIN, !!process.env.DATAFORSEO_PASSWORD);
 });

@@ -1,0 +1,277 @@
+SERP API :
+1)const axios = require('axios');
+
+axios({
+    method: 'get',
+    url: 'https://api.dataforseo.com/v3/serp/google/locations',
+    auth: {
+        username: 'login',
+        password: 'password'
+    },
+    data: [{
+        country: "us"
+    }],
+    headers: {
+        'content-type': 'application/json'
+    }
+}).then(function (response) {
+    var result = response['data']['tasks'][0]['result'];
+    // Result data
+    console.log(result);
+}).catch(function (error) {
+    console.log(error);
+});
+results : {
+  "version": "3.20191128",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.4305 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "11061103-0696-0120-0000-268044305ce6",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "0.2547 sec.",
+      "cost": 0,
+      "result_count": 94933,
+      "path": [
+        "v3",
+        "serp",
+        "google",
+        "locations"
+      ],
+      "data": {
+        "api": "serp",
+        "function": "locations",
+        "se": "google"
+      },
+      "result": [
+        {
+          "location_code": 2840,
+          "location_name": "United States",
+          "location_code_parent": null,
+          "country_iso_code": "US",
+          "location_type": "Country"
+        },
+        {
+          "location_code": 21132,
+          "location_name": "Alaska,United States",
+          "location_code_parent": 2840,
+          "country_iso_code": "US",
+          "location_type": "State"
+        },
+        {
+          "location_code": 21133,
+          "location_name": "Alabama,United States",
+          "location_code_parent": 2840,
+          "country_iso_code": "US",
+          "location_type": "State"
+        },
+        {
+          "location_code": 21135,
+          "location_name": "Arkansas,United States",
+          "location_code_parent": 2840,
+          "country_iso_code": "US",
+          "location_type": "State"
+        }
+      ]
+    }
+  ]
+} - so that user can search there ranks countrywise for that we will need countrycodes 
+
+2) const axios = require('axios');
+
+axios({
+    method: 'get',
+    url: 'https://api.dataforseo.com/v3/serp/google/languages',
+    auth: {
+        username: 'login',
+        password: 'password'
+    },
+    data: [{
+        version: "v3"
+    }],
+    headers: {
+        'content-type': 'application/json'
+    }
+}).then(function (response) {
+    var result = response['data']['tasks'][0]['result'];
+    // Result data
+    console.log(result);
+}).catch(function (error) {
+    console.log(error);
+}); 
+result 2: {
+  "version": "3.20191128",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.1773 sec.",
+  "cost": 0,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "11061103-0696-0119-0000-a74d6a2ce740",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "0.0000 sec.",
+      "cost": 0,
+      "result_count": 43,
+      "path": [
+        "v3",
+        "serp",
+        "google",
+        "languages"
+      ],
+      "data": {
+        "api": "serp",
+        "function": "languages",
+        "se": "google"
+      },
+      "result": [
+        {
+          "language_name": "Arabic",
+          "language_code": "ar"
+        },
+        {
+          "language_name": "Bulgarian",
+          "language_code": "bg"
+        },
+        {
+          "language_name": "Catalan",
+          "language_code": "ca"
+        },
+        {
+          "language_name": "Croatian",
+          "language_code": "hr"
+        }
+      ]
+    }
+  ]
+} - So that user can filterout based upon the country 
+
+
+Great news — DataForSEO's docs sitemap gives a full picture. Here's every relevant endpoint, organized exactly by your five categories (Keywords, Competitor Analysis, Backlinks, AI Visibility, SERP, Local SEO), pulled directly from their live documentation structure.
+
+## 1. Keyword Research / Keyword Data (replaces Semrush's Keyword Magic Tool, Keyword Overview, Keyword Gap)
+
+**Keywords Data API** (Google Ads-sourced, most accurate for volume/CPC):
+- `keywords_data/google_ads/search_volume` — search volume, CPC, competition index
+- `keywords_data/google_ads/keywords_for_site` — keyword ideas for a domain
+- `keywords_data/google_ads/keywords_for_keywords` — related/expanded keyword ideas
+- `keywords_data/google_ads/ad_traffic_by_keywords` — bid simulation, impressions, clicks forecast
+- `keywords_data/bing/search_volume`, `search_volume_history`, `keywords_for_site`, `keywords_for_keywords`, `keyword_performance`, `keyword_suggestions_for_url`, `audience_estimation` (Bing equivalents)
+- `keywords_data/google_trends/explore` — trends over time, by region
+- `keywords_data/dataforseo_trends/*` — DataForSEO's own trends (explore, subregion_interests, demography, merged_data)
+- `keywords_data/clickstream_data/*` — clickstream-based real search volume, global search volume, bulk search volume
+
+**DataForSEO Labs – Keyword Research** (this is the direct Semrush Keyword Magic / Overview replacement):
+- `dataforseo_labs/google/keywords_for_site`
+- `dataforseo_labs/google/related_keywords`
+- `dataforseo_labs/google/keyword_suggestions`
+- `dataforseo_labs/google/keyword_ideas`
+- `dataforseo_labs/google/bulk_keyword_difficulty` — Semrush's "KD%" equivalent
+- `dataforseo_labs/google/search_intent` — informational/transactional/commercial/navigational, like Semrush intent tags
+- `dataforseo_labs/google/keyword_overview` — single keyword's full metric card
+- `dataforseo_labs/google/historical_keyword_data` — historical volume/CPC trend
+
+**Market Analysis (Labs)** — like Semrush's Market Explorer:
+- `categories_for_domain`, `categories_for_keywords`, `keywords_for_categories`, `domain_metrics_by_categories`, `top_searches`
+
+## 2. Competitor Analysis (replaces Semrush Domain Overview, Organic/Paid Research, Keyword Gap, Traffic Analytics)
+
+**DataForSEO Labs – Competitor Research**:
+- `serp_competitors` — who else ranks for your keywords (Semrush "Organic Competitors")
+- `ranked_keywords` — every keyword a domain/URL ranks for (Semrush "Organic Research – Positions")
+- `competitors_domain` — full competitor overview (rank, traffic, keyword count)
+- `domain_intersection` — shared keyword gap analysis between 2 domains (Semrush "Keyword Gap")
+- `page_intersection` — same but at URL level
+- `subdomains` — subdomain-level ranking breakdown
+- `relevant_pages` — top pages by traffic/rankings (Semrush "Top Pages")
+- `domain_rank_overview` — the core "Domain Overview" card (authority score, organic traffic, keyword count, paid traffic)
+- `historical_rank_overview` — historical trend of the above (Semrush "Traffic & Rank history")
+- `historical_serps` — SERP feature history for a keyword
+- `bulk_traffic_estimation` / `historical_bulk_traffic_estimation` — traffic estimate for up to 1,000 domains at once (Semrush "Bulk Analysis")
+- `available_history` — what historical date ranges exist for a domain
+
+**Domain Analytics API** (adds tech-stack + WHOIS competitor intel):
+- `domain_analytics/technologies/*` (technologies, technology_stats, domains_by_technology, domain_technologies, domains_by_html_terms) — like BuiltWith/Semrush's tech-stack view
+- `domain_analytics/whois/overview` — WHOIS Domain Overview (registrar, dates, DNS, etc.)
+
+## 3. Backlink Analysis (replaces Semrush Backlink Analytics / Backlink Gap / Backlink Audit)
+
+**Backlinks API** — this is a near 1:1 match to Semrush's backlink suite:
+- `backlinks/summary` — Domain/Page Authority Score, total backlinks, referring domains (Semrush "Authority Score")
+- `backlinks/backlinks` — full backlink list with anchor, link type, first/last seen
+- `backlinks/history` — backlink growth over time
+- `backlinks/anchors` — anchor text distribution
+- `backlinks/referring_domains` — referring domains list with rank/country/platform type
+- `backlinks/referring_networks` — referring IP/subnet clusters (spam network detection)
+- `backlinks/competitors` — domains that share your backlink profile (Semrush "Backlink Gap" source list)
+- `backlinks/domain_intersection` — the actual gap-analysis endpoint (which domains link to competitors but not you)
+- `backlinks/page_intersection` — same, at URL level
+- `backlinks/domain_pages` / `domain_pages_summary` — backlinks broken down per-page
+- `backlinks/timeseries_summary` / `timeseries_new_lost_summary` — new/lost link trend charts
+- `backlinks/bulk_ranks` — bulk Domain Rank check
+- `backlinks/bulk_backlinks` — bulk backlink counts
+- `backlinks/bulk_spam_score` — Semrush-style toxicity/spam scoring
+- `backlinks/bulk_referring_domains` — bulk RD counts
+- `backlinks/bulk_new_lost_backlinks` / `bulk_new_lost_referring_domains` — bulk link velocity
+- `backlinks/bulk_pages_summary` — bulk per-page summaries
+
+## 4. AI Visibility (this is new — Semrush's "AI Toolkit"/AI Overview tracking equivalent, and DataForSEO's is arguably more comprehensive)
+
+**AI Optimization API**:
+- `ai_optimization/ai_keyword_data/keywords_search_volume` — search volume specifically for AI-prompt-style queries
+- `ai_optimization/llm_mentions/search` — find where/how a brand is mentioned across LLM outputs
+- `ai_optimization/llm_mentions/top_pages` — which of your pages get cited by LLMs
+- `ai_optimization/llm_mentions/top_domains` — which domains get cited most for a topic
+- `ai_optimization/llm_mentions/aggregated_metrics` / `cross_aggregated_metrics` — mention volume/trend analytics
+- **Per-model LLM Response APIs** (this is exactly what your `AiVisibility.service.js` is currently simulating!):
+  - `ai_optimization/chat_gpt/llm_responses/live` + `task_post`/`task_get` — actual real ChatGPT completions for a prompt
+  - `ai_optimization/claude/llm_responses/live` — actual real Claude completions
+  - `ai_optimization/gemini/llm_responses/live` — actual real Gemini completions
+  - `ai_optimization/perplexity/llm_responses/live` — actual real Perplexity completions
+  - `chat_gpt/llm_scraper` and `gemini/llm_scraper` — scrapes the actual rendered ChatGPT/Gemini web UI (including citations shown) rather than API-only responses
+
+This is genuinely more useful than what you're doing today — instead of asking one Claude call to *guess* your AI visibility, you could literally query all 4 major engines for real prompts like "best SEO dashboard for small business" and check if your brand appears, with real citations.
+
+## 5. SERP API (replaces Semrush Position Tracking / SERP Analytics)
+
+- `serp/google/organic` — organic result positions with full SERP features
+- `serp/google/ai_mode` — Google AI Mode results (new SGE-style feature)
+- `serp/google/maps` and `serp/google/local_finder` — local pack rankings (see Local SEO below)
+- `serp/google/news`, `images`, `jobs`, `events`, `autocomplete`, `search_by_image`
+- `serp/google/ads_search` / `ads_advertisers` — competitor Google Ads intel
+- `serp/bing/organic`, `serp/yahoo/organic`, `serp/baidu/organic`, `serp/seznam/organic`, `serp/naver/organic` — other engines
+- `serp/youtube/organic`, `video_info`, `video_subtitles`, `video_comments` — YouTube SEO
+- `serp/screenshot` — visual SERP screenshot
+- `serp/ai_summary` — AI-generated SERP summary
+
+## 6. Local SEO (replaces Semrush Listing Management / Map Rank Tracker)
+
+- `serp/google/maps` — Google Maps pack rankings for a keyword+location
+- `serp/google/local_finder` — "more places" local results
+- `business_data/business_listings/search` — NAP data across directories (Semrush "Listings")
+- `business_data/business_listings/categories` / `categories_aggregation` — category benchmarking
+- `business_data/google/my_business_info` / `my_business_updates` — GBP profile data + post history
+- `business_data/google/reviews` / `extended_reviews` — Google review data + sentiment
+- `business_data/google/questions_and_answers` — GBP Q&A section scraping
+- `business_data/trustpilot/search` + `reviews` — Trustpilot review data
+- `business_data/tripadvisor/search` + `reviews` — Tripadvisor review data
+- `business_data/social_media/pinterest` — social engagement data
+
+## Bonus: On-Page/Technical (you're already using this partially via raw fetch — DataForSEO does it properly)
+
+- `on_page/task_post` + `summary`, `pages`, `resources`, `duplicate_content`, `duplicate_tags`, `links`, `redirect_chains`, `non_indexable`, `waterfall`, `keyword_density`, `microdata`, `raw_html`, `content_parsing`, `page_screenshot`
+- `on_page/lighthouse/live` — full Lighthouse audit (this could actually **replace** your current direct PageSpeed Insights call)
+- `on_page/instant_pages` — live single-page crawl without a full site task
+
+---
+
+**For your seopilot.ai specifically:** the biggest wins would be swapping `SeoMetrics.service.js`'s simulated keyword/traffic/competitor/backlink data for `dataforseo_labs` (keywords + competitor research) and `backlinks` endpoints, and replacing your Claude-guesses-AI-visibility approach in `AiVisibility.service.js` with the real `ai_optimization/*/llm_responses` calls — that would make your AI Visibility score based on actual model outputs instead of one model's estimate of itself.
+
+One caveat: most of these are metered/paid per-request (Labs, Backlinks, SERP especially), so you'd want to think about caching strategy given you're running scheduled audits — you don't want every audit re-pulling backlinks data if it hasn't likely changed.

@@ -10,6 +10,8 @@ export {
     getAudits,
     getVersions,
     rollbackVersion,
+    getSettings,
+    updateSettings,
     scoreColor,
     scoreLabel,
     RATING_COLOR,
@@ -21,11 +23,17 @@ export type {
     HistoryPoint,
     ProjectVersion,
     Keyword,
+    KeywordIntent,
     Competitor,
     Issue,
     AiEngine,
     Scores,
     Rating,
+    OnPage,
+    Backlinks,
+    LocalSocial,
+    PathMapping,
+    ProjectSettings,
 } from '@/src/lib/seo';
 
 import { formatMetric } from '@/src/lib/api';

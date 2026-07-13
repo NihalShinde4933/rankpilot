@@ -26,6 +26,9 @@ const KeywordSchema = new mongoose.Schema({
     volume: { type: Number, default: 0 },
     difficulty: { type: Number, default: 0 },
     url: { type: String, default: '' },
+    // Search intent classification + whether it's an AI/LLM-visibility vector.
+    intent: { type: String, enum: ['transactional', 'informational', 'navigational', 'commercial'], default: 'informational' },
+    aiTerm: { type: Boolean, default: false },
 }, { _id: false });
 
 const CompetitorSchema = new mongoose.Schema({
@@ -151,6 +154,97 @@ const AuditSchema = new mongoose.Schema({
         mentions: [{
             prompt: { type: String },
             summary: { type: String },
+            _id: false,
+        }],
+    },
+
+    /**
+     * @OnPage  Real on-page signals parsed from the live page HTML (crawled).
+     */
+    onPage: {
+        title: { type: String, default: '' },
+        titleLength: { type: Number, default: 0 },
+        metaDescription: { type: String, default: '' },
+        metaLength: { type: Number, default: 0 },
+        canonical: { type: String, default: '' },
+        headings: {
+            h1: { type: Number, default: 0 },
+            h2: { type: Number, default: 0 },
+            h3: { type: Number, default: 0 },
+            h4: { type: Number, default: 0 },
+            h5: { type: Number, default: 0 },
+            h6: { type: Number, default: 0 },
+        },
+        imagesMissingAlt: { type: Number, default: 0 },
+        imageCount: { type: Number, default: 0 },
+        wordCount: { type: Number, default: 0 },
+        hasSitemap: { type: Boolean, default: false },
+        hasRobots: { type: Boolean, default: false },
+        keywordCounts: [{
+            term: { type: String },
+            count: { type: Number, default: 0 },
+            _id: false,
+        }],
+    },
+
+    /**
+     * @Backlinks  Off-page authority signals (simulated, provider-ready).
+     */
+    backlinks: {
+        total: { type: Number, default: 0 },
+        referringDomains: { type: Number, default: 0 },
+        domainStrength: { type: Number, default: 0 },
+        pageStrength: { type: Number, default: 0 },
+        dofollowPct: { type: Number, default: 0 },
+        nofollowPct: { type: Number, default: 0 },
+        eduGovCount: { type: Number, default: 0 },
+        topLinks: [{
+            sourceDomain: { type: String },
+            authority: { type: Number, default: 0 },
+            type: { type: String, enum: ['dofollow', 'nofollow'], default: 'dofollow' },
+            anchor: { type: String },
+            _id: false,
+        }],
+        // Broken competitor links → outreach opportunities.
+        competitorLeakage: [{
+            competitor: { type: String },
+            brokenUrl: { type: String },
+            linkingDomain: { type: String },
+            contactUrl: { type: String },
+            authority: { type: Number, default: 0 },
+            _id: false,
+        }],
+    },
+
+    /**
+     * @LocalSocial  Local + social presence (simulated; scripts may be LLM-authored).
+     */
+    localSocial: {
+        gbpCompleteness: { type: Number, default: 0 },
+        reviewCount: { type: Number, default: 0 },
+        avgRating: { type: Number, default: 0 },
+        hasLocalSchema: { type: Boolean, default: false },
+        profiles: [{
+            network: { type: String },
+            followers: { type: Number, default: 0 },
+            connected: { type: Boolean, default: false },
+            _id: false,
+        }],
+        outreachScripts: [{
+            network: { type: String },
+            script: { type: String },
+            _id: false,
+        }],
+        reviewSentiment: {
+            positive: { type: Number, default: 0 },
+            neutral: { type: Number, default: 0 },
+            negative: { type: Number, default: 0 },
+        },
+        recentReviews: [{
+            author: { type: String },
+            rating: { type: Number },
+            text: { type: String },
+            publishedAt: { type: String },
             _id: false,
         }],
     },
